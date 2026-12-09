@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مدیریت هوشمند انبار کافه</title>
+  <!-- فونت فارسی وزیرمتن -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'sans-serif'],
+          },
+          colors: {
+            cafe: {
+              50: '#fdf8f6',
+              100: '#f2e8e5',
+              200: '#eaddd7',
+              300: '#e0cec7',
+              400: '#d2bab0',
+              500: '#a18072',
+              600: '#846358',
+              700: '#6f4e37',
+              800: '#4a3222',
+              900: '#2c1d13',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      font-family: 'Vazirmatn', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #fdf8f6;
+      color: #2c1d13;
+      overflow-x: hidden;
+    }
+    /* اسکرول بار ظریف */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f2e8e5;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d2bab0;
+      border-radius: 9999px;
+    }
+    .hide-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .hide-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-cafe-50 text-cafe-900 select-none">
+
+  <!-- کانتینر پیام‌ها (Toast Notification) -->
+  <div id="toast-container" class="fixed top-4 left-4 right-4 z-50 flex flex-col items-center pointer-events-none gap-2"></div>
+
+  <!-- صفحه ورود (Login Screen) -->
+  <div id="login-screen" class="fixed inset-0 z-40 bg-gradient-to-br from-cafe-900 via-cafe-800 to-cafe-700 flex flex-col items-center justify-center p-5 text-white">
+    <div class="w-full max-w-md bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-6 shadow-2xl animate-slide-up">
+      <!-- لوگو و عنوان -->
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 bg-amber-500/20 border border-amber-400/40 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
+          <svg class="w-9 h-9 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M18 8h1a4 4 0 010 8h-1M2 8h16v9a4 4 0 01-4 4H6a4 4 0 01-4-4V8zM6 1v3M10 1v3M14 1v3"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">انبارداری هوشمند کافه</h1>
+        <p id="login-jalali-date" class="text-xs text-cafe-200 mt-1 font-medium">در حال بارگذاری تاریخ...</p>
+      </div>
+
+      <!-- انتخاب نقش -->
+      <div class="mb-5">
+        <label class="block text-xs text-cafe-200 mb-2 font-medium">نقش کاربری خود را انتخاب کنید:</label>
+        <div class="grid grid-cols-2 gap-3">
+          <button type="button" id="role-btn-admin" onclick="selectLoginRole('admin')" class="role-select-btn flex flex-col items-center justify-center p-3.5 rounded-2xl border-2 border-amber-400 bg-amber-500/20 text-white transition-all">
+            <svg class="w-6 h-6 mb-1 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+            <span class="font-bold text-sm">مدیر کافه</span>
+            <span class="text-[10px] text-amber-200/80 mt-0.5">دسترسی کامل (ورود و خروج)</span>
+          </button>
+
+          <button type="button" id="role-btn-staff" onclick="selectLoginRole('staff')" class="role-select-btn flex flex-col items-center justify-center p-3.5 rounded-2xl border-2 border-white/15 bg-white/5 text-cafe-200 hover:bg-white/10 transition-all">
+            <svg class="w-6 h-6 mb-1 text-cafe-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
+            </svg>
+            <span class="font-bold text-sm">کارمند / باریستا</span>
+            <span class="text-[10px] text-cafe-300/80 mt-0.5">فقط ثبت خروج کالا</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- فیلد رمز عبور -->
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label for="login-pin" class="block text-xs text-cafe-200 mb-1.5 font-medium">رمز عبور شخصی:</label>
+          <div class="relative">
+            <input type="password" id="login-pin" inputmode="numeric" placeholder="رمز عبور را وارد کنید..." required
+              class="w-full bg-white/15 border border-white/25 rounded-2xl px-4 py-3.5 text-center text-lg font-bold tracking-widest text-white placeholder-white/40 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/30 transition-all" />
+          </div>
+          <p id="login-error" class="text-rose-300 text-xs mt-2 text-center hidden font-medium">رمز عبور اشتباه است!</p>
+        </div>
+
+        <button type="submit" class="w-full bg-gradient-to-l from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-cafe-950 font-extrabold py-3.5 rounded-2xl shadow-lg shadow-amber-900/40 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+          <span>ورود به پنل انبار</span>
+          <svg class="w-5 h-5 rotate-180" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+          </svg>
+        </button>
+      </form>
+
+      <!-- راهنمای رمز پیش‌فرض -->
+      <div class="mt-5 pt-4 border-t border-white/15 text-center">
+        <p class="text-[11px] text-cafe-200/90">
+          رمز پیش‌فرض مدیر: <span class="font-mono font-bold text-amber-300 bg-white/10 px-1.5 py-0.5 rounded">1234</span>
+          &nbsp;|&nbsp;
+          رمز کارمند: <span class="font-mono font-bold text-amber-300 bg-white/10 px-1.5 py-0.5 rounded">0000</span>
+        </p>
+        <div id="sync-badge-login" class="mt-2 inline-flex items-center gap-1.5 text-[10px] text-emerald-300 bg-emerald-950/50 px-2.5 py-1 rounded-full border border-emerald-500/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="sync-status-text-login">در حال اتصال به فضای ابری...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- اپلیکیشن اصلی (Main App) -->
+  <div id="main-app" class="hidden flex-1 flex flex-col max-w-2xl w-full mx-auto bg-cafe-50 min-h-screen shadow-xl relative pb-24">
+    
+    <!-- هدر بالای اپلیکیشن -->
+    <header class="sticky top-0 z-30 bg-cafe-900 text-white px-4 py-3.5 rounded-b-3xl shadow-md">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div id="header-role-icon" class="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="header-user-title" class="font-bold text-sm text-white">پنل مدیر کافه</h2>
+              <span id="header-role-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 font-semibold">دسترسی کامل</span>
+            </div>
+            <p id="header-jalali-date" class="text-[11px] text-cafe-200 mt-0.5">...</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- وضعیت اتصال آنلاین -->
+          <div id="cloud-indicator" title="وضعیت همگام‌سازی آنلاین" class="flex items-center gap-1 bg-white/10 px-2.5 py-1.5 rounded-xl text-[10px] text-emerald-300">
+            <span id="cloud-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="cloud-label" class="hidden sm:inline">آنلاین</span>
+          </div>
+          <!-- دکمه خروج از حساب -->
+          <button onclick="logout()" title="خروج از حساب" class="p-2 rounded-xl bg-white/10 hover:bg-rose-500/30 text-cafe-100 hover:text-rose-200 transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- محتوای تب‌ها -->
+    <main class="flex-1 p-4 space-y-4">
+
+      <!-- ==================== تب ۱: ثبت ورود و خروج سریع ==================== -->
+      <section id="tab-transaction" class="space-y-4 animate-slide-up">
+        <!-- کارت انتخاب نوع عملیات -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-cafe-200/70">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm text-cafe-800 flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-cafe-600"></span>
+              ثبت تراکنش انبار
+            </h3>
+            <span id="staff-restriction-note" class="hidden text-[11px] text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full font-medium border border-rose-200">
+              دسترسی کارمند: فقط ثبت خروج
+            </span>
+          </div>
+
+          <!-- دکمه‌های انتخاب ورود / خروج -->
+          <div id="tx-type-selector" class="grid grid-cols-2 gap-3 mb-4">
+            <button type="button" id="btn-type-in" onclick="setTxType('in')" class="py-3 px-4 rounded-2xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition-all">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m0 0l-6-6m6 6l6-6"/>
+              </svg>
+              <span>ورود به انبار (خرید)</span>
+            </button>
+            <button type="button" id="btn-type-out" onclick="setTxType('out')" class="py-3 px-4 rounded-2xl border-2 font-bold text-sm flex items-center justify-center gap-2 transition-all">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 20V4m0 0l-6 6m6-6l6 6"/>
+              </svg>
+              <span>خروج از انبار (مصرف)</span>
+            </button>
+          </div>
+
+          <!-- جستجو و انتخاب کالا -->
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-cafe-700 mb-1.5">۱. جستجو و انتخاب کالا (از بین ۲۲۲ قلم):</label>
+              <div class="relative">
+                <input type="text" id="tx-search-input" oninput="filterTxItems()" placeholder="نام کالا را تایپ کنید (مثلاً: قهوه، شیر، زغال...)"
+                  class="w-full bg-cafe-50 border border-cafe-200 rounded-2xl pr-10 pl-9 py-3 text-sm focus:outline-none focus:border-cafe-600 focus:bg-white transition-all" />
+                <svg class="w-5 h-5 text-cafe-400 absolute right-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <button type="button" id="tx-clear-search" onclick="clearTxSearch()" class="hidden absolute left-2.5 top-2.5 p-1 text-cafe-400 hover:text-cafe-700">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- فیلتر دسته‌بندی سریع -->
+            <div id="tx-category-pills" class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1"></div>
+
+            <!-- لیست نتایج جستجو برای انتخاب -->
+            <div id="tx-items-dropdown" class="max-h-52 overflow-y-auto border border-cafe-200 rounded-2xl divide-y divide-cafe-100 bg-cafe-50/50">
+              <!-- آیتم‌ها با جاوااسکریپت پر می‌شوند -->
+            </div>
+
+            <!-- کارت کالای انتخاب شده -->
+            <div id="selected-item-card" class="hidden bg-amber-50/80 border border-amber-300 rounded-2xl p-3.5 flex items-center justify-between">
+              <div>
+                <span class="text-[10px] font-bold text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-full" id="sel-item-cat">دسته‌بندی</span>
+                <h4 class="font-extrabold text-base text-cafe-900 mt-1" id="sel-item-name">نام کالا</h4>
+                <p class="text-xs text-cafe-600 mt-0.5">موجودی فعلی: <strong id="sel-item-stock" class="text-cafe-900 font-bold">0</strong> <span id="sel-item-unit">عدد</span></p>
+              </div>
+              <button type="button" onclick="deselectTxItem()" class="text-xs text-rose-600 hover:bg-rose-100 px-2.5 py-1.5 rounded-xl font-medium transition-colors">تغییر کالا</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- کارت مقدار و تاریخ شمسی -->
+        <form id="tx-submit-form" onsubmit="submitTransaction(event)" class="bg-white rounded-3xl p-4 shadow-sm border border-cafe-200/70 space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- مقدار -->
+            <div>
+              <label for="tx-qty" class="block text-xs font-semibold text-cafe-700 mb-1.5">۲. تعداد / مقدار (<span id="qty-unit-label">واحد</span>):</label>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="adjustQty(-1)" class="w-11 h-11 rounded-2xl bg-cafe-100 hover:bg-cafe-200 text-cafe-800 font-bold text-lg flex items-center justify-center active:scale-95">-</button>
+                <input type="number" id="tx-qty" step="any" min="0.01" placeholder="مثلاً: 2" required
+                  class="flex-1 bg-cafe-50 border border-cafe-200 rounded-2xl px-3 py-2.5 text-center font-extrabold text-lg text-cafe-900 focus:outline-none focus:border-cafe-600 focus:bg-white" />
+                <button type="button" onclick="adjustQty(1)" class="w-11 h-11 rounded-2xl bg-cafe-100 hover:bg-cafe-200 text-cafe-800 font-bold text-lg flex items-center justify-center active:scale-95">+</button>
+              </div>
+            </div>
+
+            <!-- یادداشت اختیاری -->
+            <div>
+              <label for="tx-note" class="block text-xs font-semibold text-cafe-700 mb-1.5">یادداشت / توضیحات (اختیاری):</label>
+              <input type="text" id="tx-note" placeholder="مثلاً: شیفت صبح، خرید از بازار..."
+                class="w-full bg-cafe-50 border border-cafe-200 rounded-2xl px-3.5 py-3 text-sm focus:outline-none focus:border-cafe-600 focus:bg-white" />
+            </div>
+          </div>
+
+          <!-- انتخابگر تاریخ شمسی -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-semibold text-cafe-700">۳. تاریخ شمسی ثبت:</label>
+              <button type="button" onclick="resetTxDateToToday()" class="text-[11px] text-cafe-600 hover:text-cafe-900 underline font-medium">تنظیم روی امروز</button>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <select id="tx-j-day" class="bg-cafe-50 border border-cafe-200 rounded-2xl px-3 py-2.5 text-sm font-bold text-cafe-800 focus:outline-none focus:border-cafe-600"></select>
+              <select id="tx-j-month" class="bg-cafe-50 border border-cafe-200 rounded-2xl px-3 py-2.5 text-sm font-bold text-cafe-800 focus:outline-none focus:border-cafe-600"></select>
+              <select id="tx-j-year" class="bg-cafe-50 border border-cafe-200 rounded-2xl px-3 py-2.5 text-sm font-bold text-cafe-800 focus:outline-none focus:border-cafe-600"></select>
+            </div>
+          </div>
+
+          <!-- دکمه ثبت نهایی -->
+          <button type="submit" id="tx-submit-btn" class="w-full py-3.5 rounded-2xl font-extrabold text-white text-base shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+            </svg>
+            <span id="tx-submit-btn-text">ثبت خروج کالا از انبار</span>
+          </button>
+        </form>
+
+        <!-- آخرین تراکنش‌های امروز -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-cafe-200/70">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-sm text-cafe-800">آخرین ثبت‌های انجام شده</h3>
+            <button onclick="switchTab('reports')" class="text-xs text-cafe-600 font-semibold hover:underline">مشاهده همه ←</button>
+          </div>
+          <div id="recent-tx-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== تب ۲: موجودی کالاهای انبار ==================== -->
+      <section id="tab-inventory" class="hidden space-y-4 animate-slide-up">
+        <!-- خلاصه وضعیت انبار -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-white p-3 rounded-2xl border border-cafe-200/70 shadow-sm text-center">
+            <p class="text-[11px] text-cafe-500 font-medium">کل اقلام</p>
+            <p id="stat-total-items" class="text-lg font-extrabold text-cafe-900 mt-0.5">222</p>
+          </div>
+          <div class="bg-emerald-50 p-3 rounded-2xl border border-emerald-200 shadow-sm text-center">
+            <p class="text-[11px] text-emerald-700 font-medium">موجود در انبار</p>
+            <p id="stat-in-stock" class="text-lg font-extrabold text-emerald-800 mt-0.5">0</p>
+          </div>
+          <button onclick="toggleLowStockFilter()" id="btn-low-stock-card" class="bg-amber-50 p-3 rounded-2xl border border-amber-200 shadow-sm text-center transition-all hover:bg-amber-100">
+            <p class="text-[11px] text-amber-800 font-medium">کسری / کمبود</p>
+            <p id="stat-low-stock" class="text-lg font-extrabold text-amber-700 mt-0.5">0</p>
+          </button>
+        </div>
+
+        <!-- جستجو و افزودن کالا -->
+        <div class="bg-white p-3.5 rounded-3xl border border-cafe-200/70 shadow-sm space-y-3">
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <input type="text" id="inv-search-input" oninput="renderInventory()" placeholder="جستجوی نام کالا..."
+                class="w-full bg-cafe-50 border border-cafe-200 rounded-2xl pr-9 pl-3 py-2.5 text-sm focus:outline-none focus:border-cafe-600 focus:bg-white" />
+              <svg class="w-4 h-4 text-cafe-400 absolute right-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+            </div>
+            <!-- دکمه افزودن کالای جدید (فقط مدیر) -->
+            <button id="btn-add-new-item" onclick="openItemModal()" class="admin-only-el bg-cafe-800 hover:bg-cafe-900 text-white px-3.5 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-1.5 shrink-0 shadow-sm active:scale-95 transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+              </svg>
+              <span>کالای جدید</span>
+            </button>
+          </div>
+
+          <!-- دسته‌بندی‌ها -->
+          <div id="inv-category-pills" class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1"></div>
+        </div>
+
+        <!-- لیست کالاها -->
+        <div id="inventory-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ==================== تب ۳: گزارش‌گیری بازه زمانی شمسی ==================== -->
+      <section id="tab-reports" class="hidden space-y-4 animate-slide-up">
+        <!-- فیلترهای بازه زمانی شمسی -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-cafe-200/70 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm text-cafe-800">گزارش‌گیری بازه زمانی (شمسی)</h3>
+            <button onclick="exportReportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm active:scale-95 transition-all">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+              </svg>
+              <span>خروجی اکسل</span>
+            </button>
+          </div>
+
+          <!-- دکمه‌های میانبر بازه زمانی -->
+          <div class="flex gap-1.5 overflow-x-auto hide-scrollbar pb-1">
+            <button type="button" onclick="setReportRange('today')" class="px-3 py-1.5 rounded-xl bg-cafe-100 hover:bg-cafe-200 text-cafe-800 text-xs font-bold shrink-0">امروز</button>
+            <button type="button" onclick="setReportRange('week')" class="px-3 py-1.5 rounded-xl bg-cafe-100 hover:bg-cafe-200 text-cafe-800 text-xs font-bold shrink-0">۷ روز اخیر</button>
+            <button type="button" onclick="setReportRange('month')" class="px-3 py-1.5 rounded-xl bg-cafe-100 hover:bg-cafe-200 text-cafe-800 text-xs font-bold shrink-0">این ماه شمسی</button>
+            <button type="button" onclick="setReportRange('all')" class="px-3 py-1.5 rounded-xl bg-cafe-100 hover:bg-cafe-200 text-cafe-800 text-xs font-bold shrink-0">همه تاریخ‌ها</button>
+          </div>
+
+          <!-- از تاریخ / تا تاریخ -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+            <div class="bg-cafe-50 p-2.5 rounded-2xl border border-cafe-200/70">
+              <span class="block text-[11px] font-bold text-cafe-600 mb-1.5">از تاریخ:</span>
+              <div class="grid grid-cols-3 gap-1.5">
+                <select id="rep-from-day" onchange="renderReports()" class="bg-white border border-cafe-200 rounded-xl px-2 py-1.5 text-xs font-bold text-cafe-800"></select>
+                <select id="rep-from-month" onchange="renderReports()" class="bg-white border border-cafe-200 rounded-xl px-2 py-1.5 text-xs font-bold text-cafe-800"></select>
+                <select id="rep-from-year" onchange="renderReports()" class="bg-white border border-cafe-200 rounded-xl px-2 py-1.5 text-xs font-bold text-cafe-800"></select>
+              </div>
+            </div>
+
+            <div class="bg-cafe-50 p-2.5 rounded-2xl border border-cafe-200/70">
+              <span class="block text-[11px] font-bold text-cafe-600 mb-1.5">تا تاریخ:</span>
+              <div class="grid grid-cols-3 gap-1.5">
+                <select id="rep-to-day" onchange="renderReports()" class="bg-white border border-cafe-200 rounded-xl px-2 py-1.5 text-xs font-bold text-cafe-800"></select>
+                <select id="rep-to-month" onchange="renderReports()" class="bg-white border border-cafe-200 rounded-xl px-2 py-1.5 text-xs font-bold text-cafe-800"></select>
+                <select id="rep-to-year" onchange="renderReports()" class="bg-white border border-cafe-200 rounded-xl px-2 py-1.5 text-xs font-bold text-cafe-800"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- فیلتر نوع، ثبت‌کننده و جستجو -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <select id="rep-filter-type" onchange="renderReports()" class="bg-cafe-50 border border-cafe-200 rounded-2xl px-3 py-2 text-xs font-bold text-cafe-800">
+              <option value="all">همه عملیات‌ها</option>
+              <option value="in">فقط ورود به انبار</option>
+              <option value="out">فقط خروج از انبار</option>
+            </select>
+            <select id="rep-filter-role" onchange="renderReports()" class="bg-cafe-50 border border-cafe-200 rounded-2xl px-3 py-2 text-xs font-bold text-cafe-800">
+              <option value="all">همه کاربران</option>
+              <option value="admin">ثبت مدیر</option>
+              <option value="staff">ثبت کارمند</option>
+            </select>
+            <input type="text" id="rep-search-item" oninput="renderReports()" placeholder="فیلتر نام کالا..."
+              class="col-span-2 sm:col-span-1 bg-cafe-50 border border-cafe-200 rounded-2xl px-3 py-2 text-xs focus:outline-none focus:border-cafe-600" />
+          </div>
+        </div>
+
+        <!-- کارت‌های آمار بازه زمانی -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="bg-white p-3 rounded-2xl border border-cafe-200/70 text-center shadow-sm">
+            <p class="text-[10px] text-cafe-500 font-semibold">تعداد تراکنش</p>
+            <p id="rep-stat-count" class="text-base font-extrabold text-cafe-900 mt-0.5">0</p>
+          </div>
+          <div class="bg-emerald-50 p-3 rounded-2xl border border-emerald-200 text-center shadow-sm">
+            <p class="text-[10px] text-emerald-700 font-semibold">مجموع ورود</p>
+            <p id="rep-stat-in" class="text-base font-extrabold text-emerald-800 mt-0.5">0</p>
+          </div>
+          <div class="bg-rose-50 p-3 rounded-2xl border border-rose-200 text-center shadow-sm">
+            <p class="text-[10px] text-rose-700 font-semibold">مجموع خروج</p>
+            <p id="rep-stat-out" class="text-base font-extrabold text-rose-800 mt-0.5">0</p>
+          </div>
+        </div>
+
+        <!-- سوییچ نمایش: ریز تراکنش‌ها / خلاصه تجمیعی کالاها -->
+        <div class="bg-cafe-200/60 p-1 rounded-2xl grid grid-cols-2 gap-1">
+          <button type="button" id="rep-view-logs-btn" onclick="setReportView('logs')" class="py-2 rounded-xl text-xs font-bold bg-white text-cafe-900 shadow-sm transition-all">ریز تاریخچه تراکنش‌ها</button>
+          <button type="button" id="rep-view-summary-btn" onclick="setReportView('summary')" class="py-2 rounded-xl text-xs font-bold text-cafe-700 transition-all">جدول تجمیعی کالاها</button>
+        </div>
+
+        <!-- لیست گزارش -->
+        <div id="report-content-area" class="space-y-2.5"></div>
+      </section>
+
+      <!-- ==================== تب ۴: تنظیمات و مدیریت رمزها (فقط مدیر) ==================== -->
+      <section id="tab-settings" class="hidden space-y-4 animate-slide-up">
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-cafe-200/70 space-y-4">
+          <h3 class="font-bold text-sm text-cafe-800 flex items-center gap-2">
+            <svg class="w-5 h-5 text-cafe-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+            </svg>
+            <span>مدیریت رمزهای عبور و نام کاربران</span>
+          </h3>
+
+          <form onsubmit="saveSecuritySettings(event)" class="space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-cafe-700 mb-1">نام نمایشی مدیر:</label>
+                <input type="text" id="set-admin-name" required class="w-full bg-cafe-50 border border-cafe-200 rounded-2xl px-3.5 py-2.5 text-sm font-medium" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-cafe-700 mb-1">رمز عبور شخصی مدیر:</label>
+                <input type="text" id="set-admin-pin" required class="w-full bg-cafe-50 border border-cafe-200 rounded-2xl px-3.5 py-2.5 text-sm font-mono font-bold" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-cafe-100">
+              <div>
+                <label class="block text-xs font-semibold text-cafe-700 mb-1">نام نمایشی کارمند:</label>
+                <input type="text" id="set-staff-name" required class="w-full bg-cafe-50 border border-cafe-200 rounded-2xl px-3.5 py-2.5 text-sm font-medium" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-cafe-700 mb-1">رمز عبور شخصی کارمند:</label>
+                <input type="text" id="set-staff-pin" required class="w-full bg-cafe-50 border border-cafe-200 rounded-2xl px-3.5 py-2.5 text-sm font-mono font-bold" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full bg-cafe-800 hover:bg-cafe-900 text-white font-bold py-3 rounded-2xl text-sm shadow-md active:scale-[0.98] transition-all">
+              ذخیره تغییرات امنیتی
+            </button>
+          </form>
+        </div>
+
+        <!-- پشتیبان‌گیری و خروجی اکسل -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-cafe-200/70 space-y-3">
+          <h3 class="font-bold text-sm text-cafe-800">پشتیبان‌گیری و خروجی موجودی کل</h3>
+          <p class="text-xs text-cafe-500 leading-relaxed">می‌توانید از کل موجودی فعلی ۲۲۲ قلم کالا خروجی اکسل بگیرید یا فایل پشتیبان (JSON) ذخیره و بازیابی کنید.</p>
+          <div class="grid grid-cols-2 gap-2.5 pt-1">
+            <button type="button" onclick="exportInventoryCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5">
+              <span>خروجی اکسل موجودی</span>
+            </button>
+            <button type="button" onclick="downloadBackupJSON()" class="bg-cafe-700 hover:bg-cafe-800 text-white font-bold py-2.5 px-3 rounded-2xl text-xs flex items-center justify-center gap-1.5">
+              <span>دانلود فایل بکاپ</span>
+            </button>
+          </div>
+          <div class="pt-2">
+            <label class="block text-xs font-semibold text-cafe-700 mb-1">بازیابی از فایل بکاپ (JSON):</label>
+            <input type="file" accept=".json" onchange="restoreBackupJSON(event)" class="w-full text-xs text-cafe-600 file:ml-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-cafe-100 file:text-cafe-800 hover:file:bg-cafe-200" />
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- نوار ناوبری پایین صفحه (Bottom Navigation Bar) -->
+    <nav class="fixed bottom-0 left-0 right-0 z-30 max-w-2xl mx-auto bg-white/95 backdrop-blur-md border-t border-cafe-200 px-2 py-2 flex justify-around items-center shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+      <button onclick="switchTab('transaction')" id="nav-btn-transaction" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl text-cafe-900 bg-cafe-100 font-bold transition-all">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+        </svg>
+        <span class="text-[11px]">ثبت ورود/خروج</span>
+      </button>
+
+      <button onclick="switchTab('inventory')" id="nav-btn-inventory" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl text-cafe-500 hover:text-cafe-800 font-medium transition-all">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+        </svg>
+        <span class="text-[11px]">موجودی انبار</span>
+      </button>
+
+      <button onclick="switchTab('reports')" id="nav-btn-reports" class="nav-tab-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl text-cafe-500 hover:text-cafe-800 font-medium transition-all">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+        </svg>
+        <span class="text-[11px]">گزارش بازه زمانی</span>
+      </button>
+
+      <button onclick="switchTab('settings')" id="nav-btn-settings" class="admin-only-el nav-tab-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl text-cafe-500 hover:text-cafe-800 font-medium transition-all">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+        <span class="text-[11px]">تنظیمات</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- مودال افزودن / ویرایش کالا (فقط مدیر) -->
+  <div id="item-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl animate-slide-up space-y-4">
+      <div class="flex items-center justify-between border-b border-cafe-100 pb-3">
+        <h3 id="item-modal-title" class="font-extrabold text-base text-cafe-900">ویرایش کالا</h3>
+        <button type="button" onclick="closeItemModal()" class="p-1.5 rounded-xl bg-cafe-100 text-cafe-700 hover:bg-cafe-200">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form onsubmit="saveItemModal(event)" class="space-y-3">
+        <input type="hidden" id="edit-item-id" />
+        <div>
+          <label class="block text-xs font-bold text-cafe-700 mb-1">نام کالا:</label>
+          <input type="text" id="edit-item-name" required class="w-full bg-cafe-50 border border-cafe-200 rounded-2xl px-3.5 py-2.5 text-sm font-bold" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-cafe-700 mb-1">دسته‌بندی:</label>
+            <select id="edit-item-category" class="w-full bg-cafe-50 border border-cafe-200 rounded-2xl px-3 py-2.5 text-xs font-bold text-cafe-800">
+              <option value="بار گرم و قهوه">بار گرم و قهوه</option>
+              <option value="سیروپ و سس">سیروپ و سس</option>
+              <option value="نوشیدنی و لبنیات">نوشیدنی و لبنیات</option>
+              <option value="تنباکو و قلیون">تنباکو و قلیون</option>
+              <option value="مواد غذایی و پروتئینی">مواد غذایی و پروتئینی</option>
+              <option value="ادویه، خشکبار و دمنوش">ادویه، خشکبار و دمنوش</option>
+              <option value="ظروف بیرون‌بر و مصرفی">ظروف بیرون‌بر و مصرفی</option>
+              <option value="شوینده و بهداشتی">شوینده و بهداشتی</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-cafe-700 mb-1">واحد شمارش:</label>
+            <select id="edit-item-unit" class="w-full bg-cafe-50 border border-cafe-200 rounded-2xl px-3 py-2.5 text-xs font-bold text-cafe-800">
+              <option value="عدد">عدد</option>
+              <option value="بسته">بسته</option>
+              <option value="کیلوگرم">کیلوگرم</option>
+              <option value="بطری">بطری</option>
+              <option value="کارتن">کارتن</option>
+              <option value="لیتر">لیتر</option>
+              <option value="قوطی">قوطی</option>
+              <option value="رول">رول</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-cafe-700 mb-1">موجودی فعلی:</label>
+            <input type="number" step="any" id="edit-item-stock" required class="w-full bg-cafe-50 border border-cafe-200 rounded-2xl px-3.5 py-2.5 text-sm font-extrabold text-center" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-cafe-700 mb-1">حداقل موجودی (هشدار):</label>
+            <input type="number" step="any" id="edit-item-min" required class="w-full bg-cafe-50 border border-cafe-200 rounded-2xl px-3.5 py-2.5 text-sm font-extrabold text-center" />
+          </div>
+        </div>
+
+        <div class="pt-2 flex gap-2">
+          <button type="submit" class="flex-1 bg-cafe-800 hover:bg-cafe-900 text-white font-bold py-3 rounded-2xl text-sm">ذخیره کالا</button>
+          <button type="button" onclick="closeItemModal()" class="px-4 py-3 rounded-2xl bg-cafe-100 text-cafe-700 font-bold text-sm">انصراف</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- اسکریپت اصلی اپلیکیشن به همراه اتصال Firebase -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot, collection, addDoc, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // ==================== ۱. الگوریتم دقیق تبدیل تاریخ میلادی به شمسی (جلالی) ====================
+    const JALALI_MONTHS = [
+      'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور',
+      'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'
+    ];
+    const PERSIAN_WEEKDAYS = ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه', 'شنبه'];
+
+    function gregorianToJalali(gy, gm, gd) {
+      const g_d_m = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+      let jy = (gy <= 1600) ? 0 : 979;
+      gy -= (gy <= 1600) ? 621 : 1600;
+      const gy2 = (gm > 2) ? (gy + 1) : gy;
+      let days = (365 * gy) + (Math.floor((gy2 + 3) / 4)) - (Math.floor((gy2 + 99) / 100)) + (Math.floor((gy2 + 399) / 400)) - 80 + gd + g_d_m[gm - 1];
+      jy += 33 * (Math.floor(days / 12053));
+      days %= 12053;
+      jy += 4 * (Math.floor(days / 1461));
+      days %= 1461;
+      jy += Math.floor((days - 1) / 365);
+      if (days > 365) days = (days - 1) % 365;
+      const jm = (days < 186) ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
+      const jd = 1 + ((days < 186) ? (days % 31) : ((days - 186) % 30));
+      return { jy, jm, jd };
+    }
+
+    function jalaliToGregorian(jy, jm, jd) {
+      let gy = (jy <= 979) ? 621 : 1600;
+      jy -= (jy <= 979) ? 0 : 979;
+      let days = (365 * jy) + ((Math.floor(jy / 33)) * 8) + (Math.floor(((jy % 33) + 3) / 4)) + 78 + jd + ((jm < 7) ? (jm - 1) * 31 : ((jm - 7) * 30) + 186);
+      gy += 400 * (Math.floor(days / 146097));
+      days %= 146097;
+      if (days > 36524) {
+        gy += 100 * (Math.floor(--days / 36524));
+        days %= 36524;
+        if (days >= 365) days++;
+      }
+      gy += 4 * (Math.floor(days / 1461));
+      days %= 1461;
+      gy += Math.floor((days - 1) / 365);
+      if (days > 365) days = (days - 1) % 365;
+      let gd = days + 1;
+      const sal_a = [0, 31, ((gy % 4 === 0 && gy % 100 !== 0) || (gy % 400 === 0)) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+      let gm = 0;
+      for (gm = 0; gm < 13; gm++) {
+        const v = sal_a[gm];
+        if (gd <= v) break;
+        gd -= v;
+      }
+      return { gy, gm, gd };
+    }
+
+    function getTodayJalali() {
+      const now = new Date();
+      const j = gregorianToJalali(now.getFullYear(), now.getMonth() + 1, now.getDate());
+      const weekday = PERSIAN_WEEKDAYS[now.getDay()];
+      return { ...j, weekday };
+    }
+
+    function formatJalaliYMD(jy, jm, jd) {
+      return `${jy}/${String(jm).padStart(2, '0')}/${String(jd).padStart(2, '0')}`;
+    }
+
+    function jalaliToInt(jy, jm, jd) {
+      return jy * 10000 + jm * 100 + jd;
+    }
+
+    function toPersianDigits(str) {
+      return String(str).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+    }
+
+    function normalizePersian(str) {
+      if (!str) return '';
+      return str
+        .replace(/ي/g, 'ی')
+        .replace(/ك/g, 'ک')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .toLowerCase();
+    }
+
+    // ==================== ۲. لیست کامل ۲۲۲ کالای کافه با دسته‌بندی هوشمند ====================
+    const RAW_ITEMS_222 = [
+      'قهوه ۷۰/۳۰', 'چایی', 'هات چاکلت', 'وایت چاکلت', 'ماسالا', 'کرک', 'نسکافه', 'قهوه ترک', 'دمنوش هالویین', 'دمنوش اقیانوس آبی', 'عسل', 'کره بادوم زمینی', 'نوتلا کرم فندقی', 'سس شکلات', 'سس کارامل', 'سس توت فرنگی', 'مارشملو', 'شوکورول', 'شربت آلبالو', 'اب پرتقال', 'اب آلورا', 'اب اناناس', 'اب انبه', 'بیسکویت لوتوس', 'سیروب شکلات', 'سیروب کارامل', 'سیروب فندق', 'سیروب بلوبری', 'سیروب بلوکاراسو', 'سیروب نعنا', 'سیروب توت فرنگی', 'سیروب پشن فروت', 'سیروب نارگیل', 'سیروب وانیل', 'سس کچاپ', 'سس ماینز', 'سس خردل', 'دستمال حوله ای', 'دستمال کوکتل', 'دستمال توالت', 'دستکش ظرفشوی', 'دستکش پلاستیکی', 'دستکش لاتکس', 'بک واش', 'تاید', 'من تمیز کننده', 'جرم گیر', 'مایع ظرفشوی', 'مایع دستشوی', 'مایع شیشه شور', 'وایتکس', 'سرکه سفید', 'سرکه قرمز', 'کاتر', 'سیم ظرفشوی', 'اسکاج', 'فیلتر قهوه', 'کیسه چای', 'قرص گرایندر', 'روغن پخت و پز', 'روغن سرخ کردنی', 'آب معدنی', 'کوکا', 'اسپرایت', 'زیرو', 'فانتا', 'سودا', 'شیر', 'خامه', 'لیوان پلاستیکی', 'کاپه لاته', 'کاپ اسپرسو', 'کاپ کپوچینو', 'جعبه پیتزا بزرگ', 'جعبه پیتزا مینی', 'جعبه برگر', 'کاغذ روغنی برگر', 'بیرون بر شفاف', 'بیرون بر فویل', 'بیرون بر سالاد', 'بیرون بر  پاستا', 'بیرون بر  کباب', 'بیرون بر استیک', 'بیرون بر کیک', 'پیش دستی', 'کارد', 'چنگال', 'قاشق', 'سینگل ۳۲', 'سینگل ۲۶', 'هولدر ۲کاپ', 'هولدر ۴کاپ', 'بیرون بر شات سس', 'پاکت بیرون بر', 'بیرون بر سیب زمینی', 'بیرون بر کاسه سوپ', 'پلاستیک شفاف', 'کیسه زباله', 'کلاه یکبارمصرف', 'تنظیف', 'شلنگ قلیون', 'لبی', 'زغال', 'لاو', 'مسکو', 'نخل', 'فاخر', 'تمشک بستنی', 'پرتغال نعنا', 'آدامس دارچین', 'بلوبری', 'لیدی کلیر', 'هندونه یخ', 'سیب یخ', 'لیمو', 'نعنا', 'دژاوو', 'عنبر قلیون', 'ظرف زغال', 'گل محمدی', 'دارچین', 'گل گاو زبان', 'تخم گشنیز', 'فلفل سیاه', 'فلفل سفید', 'آرد تمپورا', 'زرد چوبه', 'ترخون خشک', 'دمنوش به لیمو', 'ادویه زعتر', 'ربحان خشک', 'گردو', 'زرشک', 'شکر قهوه ای', 'لوبیا چشم بلبلی', 'خمیر xpower', 'لازانیا', 'رشته آش', 'پودر کاستر', 'ژله', 'شکر', 'قند بسته بندی', 'شکر ساشه ای', 'پنه', 'ماکارانی', 'سویا', 'چای سبز', 'چای ترش', 'پودر دارچین', 'خلال بادوم‌', 'جو پرک', 'کنجد سفید', 'پنیرک', 'مویز', 'آرد', 'نی ۱۰', 'نی ۸', 'نی ۶', 'کاور توالت', 'نوار بهداشتی', 'کنسرو لوبیا', 'سیب زمینی شرکتی', 'مطهر', 'رست بیف', 'پنیر پارمسان', 'پنیر کبابی', 'پنیر پیتزای پرسنلی', 'پنیر لبنه', 'پنیر چدار', 'پنیر لبنه پرسنلی', 'کره گیاهی', 'کره حیوانی', 'بیکن', 'کوکتل شکاری', 'هاداگ', 'پپرونی', 'سوسیس پرسنلی', 'دلال', 'بهار نارنج', 'سلفون ۱۰۰۰متری', 'روغن زیتون', 'سویا سس در سبز', 'ورچستر', 'بالزامیک', 'ماماسیتا', 'سیخ چوبی', 'سیخ کوکتل', 'خلال دندون', 'سس شاتوت', 'گلوریا قرمز', 'گلوریا سبز', 'خردل دی جون', 'آبلیمو', 'نمک', 'زیتون سیاه اسلایس', 'زیتون سبز بدون هسته', 'کاپاریس', 'هالوپینو', 'خیار شور', 'پانکو نارنجی', 'پانکو سفید', 'عصاره مرغ الیت', 'عصاره گوساله الیت', 'اورگانو', 'پاپیریکا دودی', 'ادویه برگر u', 'ادویه کره u', 'ادویه سیب زمینی u', 'ادویه استیک گوشتu', 'ادویه استیک مرغu', 'ادویه سبزیجات', 'پلاستیک فریزر', 'حشرکش پودری', 'مایع گند زدایی میوه و سبزی', 'لوله باز کن', 'سیم دستی', 'پمپ سس', 'رول پرینتر', 'برچسب اسم کاپ لاته', 'باطری قلمی', 'دسته طی', 'ابزار طی'
+    ];
+
+    function categorizeItem(name) {
+      const n = normalizePersian(name);
+      // تنباکو و قلیون
+      if (['قلیون', 'لبی', 'زغال', 'لاو', 'مسکو', 'نخل', 'فاخر', 'تمشک بستنی', 'پرتغال نعنا', 'آدامس دارچین', 'بلوبری', 'لیدی کلیر', 'هندونه یخ', 'سیب یخ', 'دژاوو', 'عنبر'].some(k => n.includes(k)) && !n.includes('سیروب')) {
+        return { category: 'تنباکو و قلیون', unit: 'بسته' };
+      }
+      if (n === 'لیمو' || n === 'نعنا') {
+        return { category: 'تنباکو و قلیون', unit: 'بسته' };
+      }
+      // بار گرم و قهوه
+      if (['قهوه', 'چایی', 'هات چاکلت', 'وایت چاکلت', 'ماسالا', 'کرک', 'نسکافه', 'فیلتر قهوه', 'کیسه چای', 'قرص گرایندر', 'بک واش', 'بیسکویت لوتوس', 'مارشملو', 'شوکورول'].some(k => n.includes(k))) {
+        return { category: 'بار گرم و قهوه', unit: n.includes('قهوه') ? 'کیلوگرم' : 'بسته' };
+      }
+      // سیروپ و سس
+      if (['سیروب', 'سس', 'شربت', 'نوتلا', 'عسل', 'کره بادوم', 'سویا سس', 'ورچستر', 'بالزامیک', 'ماماسیتا', 'گلوریا', 'خردل', 'آبلیمو', 'پمپ سس'].some(k => n.includes(k))) {
+        return { category: 'سیروپ و سس', unit: 'بطری' };
+      }
+      // نوشیدنی و لبنیات
+      if (['اب پرتقال', 'اب آلورا', 'اب اناناس', 'اب انبه', 'آب معدنی', 'کوکا', 'اسپرایت', 'زیرو', 'فانتا', 'سودا', 'شیر', 'خامه'].some(k => n.includes(k))) {
+        return { category: 'نوشیدنی و لبنیات', unit: (n.includes('شیر') || n.includes('خامه')) ? 'عدد' : 'بطری' };
+      }
+      // شوینده و بهداشتی
+      if (['دستمال', 'دستکش', 'تاید', 'تمیز کننده', 'جرم گیر', 'مایع', 'وایتکس', 'سرکه', 'سیم', 'اسکاج', 'کلاه یکبارمصرف', 'تنظیف', 'کاور توالت', 'نوار بهداشتی', 'حشرکش', 'لوله باز کن', 'طی'].some(k => n.includes(k))) {
+        return { category: 'شوینده و بهداشتی', unit: 'عدد' };
+      }
+      // ظروف بیرون‌بر و مصرفی
+      if (['لیوان', 'کاپ', 'جعبه', 'کاغذ روغنی', 'بیرون بر', 'پیش دستی', 'کارد', 'چنگال', 'قاشق', 'سینگل', 'هولدر', 'پاکت', 'پلاستیک', 'کیسه زباله', 'نی ', 'سلفون', 'سیخ', 'خلال دندون', 'رول پرینتر', 'برچسب', 'باطری', 'کاتر'].some(k => n.includes(k))) {
+        return { category: 'ظروف بیرون‌بر و مصرفی', unit: 'بسته' };
+      }
+      // ادویه، خشکبار و دمنوش
+      if (['دمنوش', 'گل محمدی', 'دارچین', 'گل گاو زبان', 'تخم گشنیز', 'فلفل', 'زرد چوبه', 'ترخون', 'زعتر', 'ربحان', 'گردو', 'زرشک', 'شکر', 'قند', 'چای سبز', 'چای ترش', 'خلال بادوم', 'جو پرک', 'کنجد', 'پنیرک', 'مویز', 'بهار نارنج', 'نمک', 'اورگانو', 'پاپیریکا', 'ادویه'].some(k => n.includes(k))) {
+        return { category: 'ادویه، خشکبار و دمنوش', unit: 'کیلوگرم' };
+      }
+      // مواد غذایی و پروتئینی
+      return { category: 'مواد غذایی و پروتئینی', unit: 'کیلوگرم' };
+    }
+
+    function buildDefault222Items() {
+      return RAW_ITEMS_222.map((rawName, idx) => {
+        const cleanName = rawName.replace(/\s+/g, ' ').trim();
+        const { category, unit } = categorizeItem(cleanName);
+        return {
+          id: `item_${String(idx + 1).padStart(3, '0')}`,
+          name: cleanName,
+          category,
+          unit,
+          stock: 10, // موجودی اولیه پیش‌فرض برای شروع کار
+          minStock: 3
+        };
+      });
+    }
+
+    // ==================== ۳. وضعیت سراسری اپلیکیشن (State) ====================
+    const STORAGE_KEYS = {
+      ITEMS: 'cafe_inv_items_v1',
+      TXS: 'cafe_inv_txs_v1',
+      SETTINGS: 'cafe_inv_settings_v1',
+      SESSION: 'cafe_inv_session_v1'
+    };
+
+    let state = {
+      role: null, // 'admin' | 'staff'
+      loginSelectedRole: 'admin',
+      currentTab: 'transaction',
+      txType: 'out',
+      selectedTxItemId: null,
+      txCategoryFilter: 'همه',
+      invCategoryFilter: 'همه',
+      invLowStockOnly: false,
+      reportView: 'logs', // 'logs' | 'summary'
+      items: [],
+      transactions: [],
+      settings: {
+        adminName: 'مدیر کافه',
+        adminPin: '1234',
+        staffName: 'کارمند کافه',
+        staffPin: '0000'
+      },
+      isCloudConnected: false
+    };
+
+    // متغیرهای Firebase
+    let db = null;
+    let auth = null;
+    let appId = 'default-cafe-app';
+    let currentUser = null;
+
+    // ==================== ۴. راه‌اندازی Firebase و همگام‌سازی Real-time ====================
+    async function initFirebaseSync() {
+      try {
+        if (typeof __firebase_config === 'undefined') {
+          updateCloudStatus(false, 'ذخیره محلی (آفلاین)');
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        appId = typeof __app_id !== 'undefined' ? __app_id : 'cafe-inventory-app';
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const cred = await signInWithCustomToken(auth, __initial_auth_token);
+          currentUser = cred.user;
+        } else {
+          const cred = await signInAnonymously(auth);
+          currentUser = cred.user;
+        }
+
+        if (!currentUser) return;
+        updateCloudStatus(true, 'متصل به سرور ابری (آنلاین)');
+
+        // گوش دادن لحظه‌ای به تنظیمات
+        const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'cafe_config', 'main');
+        onSnapshot(settingsDocRef, (snap) => {
+          if (snap.exists()) {
+            state.settings = { ...state.settings, ...snap.data() };
+            localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+            populateSettingsForm();
+          } else {
+            setDoc(settingsDocRef, state.settings).catch(() => {});
+          }
+        }, (err) => console.warn('Settings snapshot error:', err));
+
+        // گوش دادن لحظه‌ای به لیست کالاها
+        const itemsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'cafe_items');
+        onSnapshot(itemsColRef, async (snapshot) => {
+          if (snapshot.empty) {
+            // بارگذاری اولیه ۲۲۲ قلم کالا در دیتابیس آنلاین
+            const defaults = state.items.length ? state.items : buildDefault222Items();
+            state.items = defaults;
+            localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(defaults));
+            // ذخیره دسته‌ای در Firestore
+            const batch = writeBatch(db);
+            defaults.forEach(item => {
+              const ref = doc(db, 'artifacts', appId, 'public', 'data', 'cafe_items', item.id);
+              batch.set(ref, item);
+            });
+            await batch.commit().catch(() => {});
+          } else {
+            const cloudItems = [];
+            snapshot.forEach(docSnap => cloudItems.push(docSnap.data()));
+            cloudItems.sort((a, b) => a.id.localeCompare(b.id));
+            state.items = cloudItems;
+            localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(cloudItems));
+          }
+          refreshAllUI();
+        }, (err) => {
+          console.warn('Items snapshot error:', err);
+          updateCloudStatus(false, 'حالت آفلاین');
+        });
+
+        // گوش دادن لحظه‌ای به تراکنش‌ها
+        const txsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'cafe_transactions');
+        onSnapshot(txsColRef, (snapshot) => {
+          const cloudTxs = [];
+          snapshot.forEach(docSnap => {
+            cloudTxs.push({ docId: docSnap.id, ...docSnap.data() });
+          });
+          cloudTxs.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+          state.transactions = cloudTxs;
+          localStorage.setItem(STORAGE_KEYS.TXS, JSON.stringify(cloudTxs));
+          refreshAllUI();
+        }, (err) => console.warn('Transactions snapshot error:', err));
+
+      } catch (e) {
+        console.warn('Firebase init fallback to local:', e);
+        updateCloudStatus(false, 'ذخیره محلی');
+      }
+    }
+
+    function updateCloudStatus(online, text) {
+      state.isCloudConnected = online;
+      const loginText = document.getElementById('sync-status-text-login');
+      const cloudLabel = document.getElementById('cloud-label');
+      const cloudDot = document.getElementById('cloud-dot');
+      if (loginText) loginText.textContent = text;
+      if (cloudLabel) cloudLabel.textContent = online ? 'آنلاین' : 'محلی';
+      if (cloudDot) {
+        cloudDot.className = online ? 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse' : 'w-2 h-2 rounded-full bg-amber-400';
+      }
+    }
+
+    // ==================== ۵. بارگذاری اولیه دیتای محلی ====================
+    function loadInitialLocalData() {
+      try {
+        const savedSettings = localStorage.getItem(STORAGE_KEYS.SETTINGS);
+        if (savedSettings) state.settings = { ...state.settings, ...JSON.parse(savedSettings) };
+
+        const savedItems = localStorage.getItem(STORAGE_KEYS.ITEMS);
+        if (savedItems) {
+          const parsed = JSON.parse(savedItems);
+          state.items = parsed.length > 0 ? parsed : buildDefault222Items();
+        } else {
+          state.items = buildDefault222Items();
+          localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(state.items));
+        }
+
+        const savedTxs = localStorage.getItem(STORAGE_KEYS.TXS);
+        if (savedTxs) {
+          state.transactions = JSON.parse(savedTxs);
+        }
+      } catch (e) {
+        state.items = buildDefault222Items();
+      }
+    }
+
+    // ==================== ۶. توابع نمایش پیام (Toast) ====================
+    window.showToast = function(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-700 text-white border-emerald-500',
+        error: 'bg-rose-700 text-white border-rose-500',
+        warning: 'bg-amber-600 text-white border-amber-400'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl border text-xs font-bold flex items-center gap-2 animate-slide-up max-w-sm ${colors[type] || colors.success}`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.3s';
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    };
+
+    // ==================== ۷. احراز هویت (ورود مدیر و کارمند) ====================
+    window.selectLoginRole = function(role) {
+      state.loginSelectedRole = role;
+      const adminBtn = document.getElementById('role-btn-admin');
+      const staffBtn = document.getElementById('role-btn-staff');
+      document.getElementById('login-error').classList.add('hidden');
+      document.getElementById('login-pin').value = '';
+
+      if (role === 'admin') {
+        adminBtn.className = 'role-select-btn flex flex-col items-center justify-center p-3.5 rounded-2xl border-2 border-amber-400 bg-amber-500/20 text-white transition-all';
+        staffBtn.className = 'role-select-btn flex flex-col items-center justify-center p-3.5 rounded-2xl border-2 border-white/15 bg-white/5 text-cafe-200 hover:bg-white/10 transition-all';
+      } else {
+        staffBtn.className = 'role-select-btn flex flex-col items-center justify-center p-3.5 rounded-2xl border-2 border-amber-400 bg-amber-500/20 text-white transition-all';
+        adminBtn.className = 'role-select-btn flex flex-col items-center justify-center p-3.5 rounded-2xl border-2 border-white/15 bg-white/5 text-cafe-200 hover:bg-white/10 transition-all';
+      }
+    };
+
+    window.handleLogin = function(e) {
+      e.preventDefault();
+      const pin = document.getElementById('login-pin').value.trim();
+      const role = state.loginSelectedRole;
+      const expectedPin = role === 'admin' ? state.settings.adminPin : state.settings.staffPin;
+
+      if (pin === expectedPin) {
+        state.role = role;
+        sessionStorage.setItem(STORAGE_KEYS.SESSION, role);
+        applyRolePermissions();
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('main-app').classList.remove('hidden');
+        showToast(`خوش آمدید، ${role === 'admin' ? state.settings.adminName : state.settings.staffName}!`, 'success');
+      } else {
+        document.getElementById('login-error').classList.remove('hidden');
+        showToast('رمز عبور وارد شده صحیح نیست!', 'error');
+      }
+    };
+
+    window.logout = function() {
+      state.role = null;
+      sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+      document.getElementById('login-pin').value = '';
+      document.getElementById('main-app').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+    };
+
+    function applyRolePermissions() {
+      const isAdmin = state.role === 'admin';
+      const userTitle = document.getElementById('header-user-title');
+      const roleBadge = document.getElementById('header-role-badge');
+      const staffNote = document.getElementById('staff-restriction-note');
+      const btnTypeIn = document.getElementById('btn-type-in');
+
+      // مخفی یا نمایان کردن المان‌های مخصوص مدیر
+      document.querySelectorAll('.admin-only-el').forEach(el => {
+        if (isAdmin) el.classList.remove('hidden');
+        else el.classList.add('hidden');
+      });
+
+      if (isAdmin) {
+        userTitle.textContent = state.settings.adminName;
+        roleBadge.textContent = 'مدیر (دسترسی کامل)';
+        roleBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 font-semibold';
+        staffNote.classList.add('hidden');
+        btnTypeIn.classList.remove('hidden');
+        setTxType('in');
+      } else {
+        userTitle.textContent = state.settings.staffName;
+        roleBadge.textContent = 'کارمند (فقط خروج)';
+        roleBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-200 border border-rose-400/30 font-semibold';
+        staffNote.classList.remove('hidden');
+        btnTypeIn.classList.add('hidden');
+        setTxType('out');
+      }
+      refreshAllUI();
+    }
+
+    // ==================== ۸. مدیریت تب‌ها ====================
+    window.switchTab = function(tabName) {
+      if (tabName === 'settings' && state.role !== 'admin') return;
+      state.currentTab = tabName;
+
+      ['transaction', 'inventory', 'reports', 'settings'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        const btn = document.getElementById(`nav-btn-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tabName);
+        if (btn) {
+          if (t === tabName) {
+            btn.className = 'nav-tab-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl text-cafe-900 bg-cafe-100 font-bold transition-all';
+          } else {
+            btn.className = 'nav-tab-btn flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl text-cafe-500 hover:text-cafe-800 font-medium transition-all';
+          }
+        }
+      });
+
+      if (tabName === 'inventory') renderInventory();
+      if (tabName === 'reports') renderReports();
+      if (tabName === 'settings') populateSettingsForm();
+    };
+
+    // ==================== ۹. انتخابگرهای تاریخ شمسی ====================
+    function populateJalaliSelects(dayId, monthId, yearId, defaultJ) {
+      const daySel = document.getElementById(dayId);
+      const monthSel = document.getElementById(monthId);
+      const yearSel = document.getElementById(yearId);
+
+      daySel.innerHTML = '';
+      for (let d = 1; d <= 31; d++) {
+        const opt = document.createElement('option');
+        opt.value = d;
+        opt.textContent = `${toPersianDigits(d)}`;
+        if (d === defaultJ.jd) opt.selected = true;
+        daySel.appendChild(opt);
+      }
+
+      monthSel.innerHTML = '';
+      JALALI_MONTHS.forEach((mName, idx) => {
+        const mVal = idx + 1;
+        const opt = document.createElement('option');
+        opt.value = mVal;
+        opt.textContent = mName;
+        if (mVal === defaultJ.jm) opt.selected = true;
+        monthSel.appendChild(opt);
+      });
+
+      yearSel.innerHTML = '';
+      for (let y = defaultJ.jy - 2; y <= defaultJ.jy + 2; y++) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = toPersianDigits(y);
+        if (y === defaultJ.jy) opt.selected = true;
+        yearSel.appendChild(opt);
+      }
+    }
+
+    function initAllDatePickers() {
+      const today = getTodayJalali();
+      const dateStr = `${today.weekday} ${toPersianDigits(today.jd)} ${JALALI_MONTHS[today.jm - 1]} ${toPersianDigits(today.jy)}`;
+      document.getElementById('login-jalali-date').textContent = dateStr;
+      document.getElementById('header-jalali-date').textContent = dateStr;
+
+      populateJalaliSelects('tx-j-day', 'tx-j-month', 'tx-j-year', today);
+      populateJalaliSelects('rep-from-day', 'rep-from-month', 'rep-from-year', { jy: today.jy, jm: today.jm, jd: 1 });
+      populateJalaliSelects('rep-to-day', 'rep-to-month', 'rep-to-year', today);
+    }
+
+    window.resetTxDateToToday = function() {
+      const today = getTodayJalali();
+      document.getElementById('tx-j-day').value = today.jd;
+      document.getElementById('tx-j-month').value = today.jm;
+      document.getElementById('tx-j-year').value = today.jy;
+    };
+
+    // ==================== ۱۰. ثبت ورود و خروج انبار ====================
+    window.setTxType = function(type) {
+      if (type === 'in' && state.role !== 'admin') {
+        showToast('کارمند اجازه ثبت ورود کالا ندارد!', 'error');
+        return;
+      }
+      state.txType = type;
+      const btnIn = document.getElementById('btn-type-in');
+      const btnOut = document.getElementById('btn-type-out');
+      const submitBtn = document.getElementById('tx-submit-btn');
+      const submitText = document.getElementById('tx-submit-btn-text');
+
+      if (type === 'in') {
+        btnIn.className = 'py-3 px-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 font-extrabold text-sm flex items-center justify-center gap-2 shadow-xs transition-all';
+        btnOut.className = 'py-3 px-4 rounded-2xl border-2 border-cafe-200 bg-white text-cafe-500 font-bold text-sm flex items-center justify-center gap-2 transition-all';
+        submitBtn.className = 'w-full py-3.5 rounded-2xl font-extrabold text-white text-base shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700';
+        submitText.textContent = 'ثبت ورود کالا به انبار';
+      } else {
+        btnOut.className = 'py-3 px-4 rounded-2xl border-2 border-rose-600 bg-rose-50 text-rose-800 font-extrabold text-sm flex items-center justify-center gap-2 shadow-xs transition-all';
+        btnIn.className = 'py-3 px-4 rounded-2xl border-2 border-cafe-200 bg-white text-cafe-500 font-bold text-sm flex items-center justify-center gap-2 transition-all';
+        submitBtn.className = 'w-full py-3.5 rounded-2xl font-extrabold text-white text-base shadow-lg active:scale-[0.98] transition-all flex items-center justify-center gap-2 bg-rose-600 hover:bg-rose-700';
+        submitText.textContent = 'ثبت خروج کالا از انبار';
+      }
+    };
+
+    function getUniqueCategories() {
+      const cats = new Set(state.items.map(i => i.category));
+      return ['همه', ...Array.from(cats)];
+    }
+
+    function renderCategoryPills(containerId, activeCat, onClickFnName) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const cats = getUniqueCategories();
+      container.innerHTML = cats.map(cat => {
+        const isActive = cat === activeCat;
+        return `<button type="button" onclick="${onClickFnName}('${cat}')" class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 transition-all ${isActive ? 'bg-cafe-800 text-white shadow-xs' : 'bg-cafe-100 text-cafe-700 hover:bg-cafe-200'}">${cat}</button>`;
+      }).join('');
+    }
+
+    window.setTxCategory = function(cat) {
+      state.txCategoryFilter = cat;
+      renderCategoryPills('tx-category-pills', state.txCategoryFilter, 'setTxCategory');
+      filterTxItems();
+    };
+
+    window.clearTxSearch = function() {
+      document.getElementById('tx-search-input').value = '';
+      filterTxItems();
+    };
+
+    window.filterTxItems = function() {
+      const q = normalizePersian(document.getElementById('tx-search-input').value);
+      const clearBtn = document.getElementById('tx-clear-search');
+      if (clearBtn) clearBtn.classList.toggle('hidden', q.length === 0);
+
+      const dropdown = document.getElementById('tx-items-dropdown');
+      const filtered = state.items.filter(item => {
+        const matchCat = state.txCategoryFilter === 'همه' || item.category === state.txCategoryFilter;
+        const matchQuery = !q || normalizePersian(item.name).includes(q);
+        return matchCat && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        dropdown.innerHTML = `<div class="p-4 text-center text-xs text-cafe-500">کالایی با این عنوان یافت نشد.</div>`;
+        return;
+      }
+
+      dropdown.innerHTML = filtered.slice(0, 40).map(item => {
+        const isLow = Number(item.stock) <= Number(item.minStock);
+        return `
+          <button type="button" onclick="selectTxItem('${item.id}')" class="w-full text-right px-3.5 py-2.5 hover:bg-amber-50/80 flex items-center justify-between transition-colors ${state.selectedTxItemId === item.id ? 'bg-amber-100/70' : ''}">
+            <div>
+              <div class="font-bold text-xs text-cafe-900">${item.name}</div>
+              <div class="text-[10px] text-cafe-500 mt-0.5">${item.category}</div>
+            </div>
+            <div class="text-left">
+              <span class="text-xs font-extrabold px-2 py-0.5 rounded-lg ${isLow ? 'bg-rose-100 text-rose-700' : 'bg-cafe-100 text-cafe-800'}">
+                ${toPersianDigits(item.stock)} ${item.unit}
+              </span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    };
+
+    window.selectTxItem = function(itemId) {
+      const item = state.items.find(i => i.id === itemId);
+      if (!item) return;
+      state.selectedTxItemId = itemId;
+
+      document.getElementById('tx-items-dropdown').classList.add('hidden');
+      const card = document.getElementById('selected-item-card');
+      card.classList.remove('hidden');
+
+      document.getElementById('sel-item-cat').textContent = item.category;
+      document.getElementById('sel-item-name').textContent = item.name;
+      document.getElementById('sel-item-stock').textContent = toPersianDigits(item.stock);
+      document.getElementById('sel-item-unit').textContent = item.unit;
+      document.getElementById('qty-unit-label').textContent = item.unit;
+      document.getElementById('tx-qty').focus();
+    };
+
+    window.deselectTxItem = function() {
+      state.selectedTxItemId = null;
+      document.getElementById('selected-item-card').classList.add('hidden');
+      document.getElementById('tx-items-dropdown').classList.remove('hidden');
+      document.getElementById('qty-unit-label').textContent = 'واحد';
+    };
+
+    window.adjustQty = function(delta) {
+      const inp = document.getElementById('tx-qty');
+      const current = parseFloat(inp.value) || 0;
+      const next = Math.max(0, Number((current + delta).toFixed(2)));
+      inp.value = next > 0 ? next : '';
+    };
+
+    window.submitTransaction = async function(e) {
+      e.preventDefault();
+      if (!state.selectedTxItemId) {
+        showToast('لطفاً ابتدا یک کالا از لیست انتخاب کنید!', 'warning');
+        return;
+      }
+      if (state.txType === 'in' && state.role !== 'admin') {
+        showToast('دسترسی غیرمجاز! کارمند فقط می‌تواند خروج ثبت کند.', 'error');
+        return;
+      }
+
+      const item = state.items.find(i => i.id === state.selectedTxItemId);
+      if (!item) return;
+
+      const qty = parseFloat(document.getElementById('tx-qty').value);
+      if (!qty || qty <= 0) {
+        showToast('لطفاً تعداد یا مقدار معتبر وارد کنید!', 'warning');
+        return;
+      }
+
+      // بررسی موجودی هنگام خروج
+      if (state.txType === 'out' && qty > Number(item.stock)) {
+        showToast(`موجودی کافی نیست! موجودی فعلی ${item.name}: ${toPersianDigits(item.stock)} ${item.unit}`, 'error');
+        return;
+      }
+
+      const jy = parseInt(document.getElementById('tx-j-year').value);
+      const jm = parseInt(document.getElementById('tx-j-month').value);
+      const jd = parseInt(document.getElementById('tx-j-day').value);
+      const jalaliDateStr = formatJalaliYMD(jy, jm, jd);
+      const jalaliInt = jalaliToInt(jy, jm, jd);
+
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const note = document.getElementById('tx-note').value.trim();
+
+      const newStock = state.txType === 'in'
+        ? Number((Number(item.stock) + qty).toFixed(3))
+        : Number((Number(item.stock) - qty).toFixed(3));
+
+      const txRecord = {
+        id: `tx_${Date.now()}`,
+        itemId: item.id,
+        itemName: item.name,
+        category: item.category,
+        unit: item.unit,
+        type: state.txType, // 'in' | 'out'
+        qty,
+        stockAfter: newStock,
+        jy, jm, jd,
+        jalaliDate: jalaliDateStr,
+        jalaliInt,
+        time: timeStr,
+        timestamp: Date.now(),
+        role: state.role,
+        userName: state.role === 'admin' ? state.settings.adminName : state.settings.staffName,
+        note
+      };
+
+      // به‌روزرسانی محلی فوری
+      item.stock = newStock;
+      state.transactions.unshift(txRecord);
+      localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(state.items));
+      localStorage.setItem(STORAGE_KEYS.TXS, JSON.stringify(state.transactions));
+
+      // همگام‌سازی با Firestore در صورت اتصال
+      if (db && currentUser) {
+        try {
+          const itemRef = doc(db, 'artifacts', appId, 'public', 'data', 'cafe_items', item.id);
+          await setDoc(itemRef, item);
+          const txsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'cafe_transactions');
+          await addDoc(txsColRef, txRecord);
+        } catch (err) {
+          console.warn('Cloud save error:', err);
+        }
+      }
+
+      // ریست فرم
+      document.getElementById('tx-qty').value = '';
+      document.getElementById('tx-note').value = '';
+      deselectTxItem();
+      refreshAllUI();
+
+      showToast(
+        `${state.txType === 'in' ? 'ورود' : 'خروج'} ${toPersianDigits(qty)} ${item.unit} «${item.name}» با موفقیت ثبت شد.`,
+        'success'
+      );
+    };
+
+    function renderRecentTransactions() {
+      const container = document.getElementById('recent-tx-list');
+      if (!container) return;
+      const recent = state.transactions.slice(0, 6);
+      if (recent.length === 0) {
+        container.innerHTML = `<p class="text-xs text-cafe-400 text-center py-4">هنوز هیچ ورود یا خروجی ثبت نشده است.</p>`;
+        return;
+      }
+      container.innerHTML = recent.map(tx => renderTxCardHTML(tx, false)).join('');
+    }
+
+    function renderTxCardHTML(tx, allowDelete = false) {
+      const isIn = tx.type === 'in';
+      return `
+        <div class="bg-cafe-50/70 border border-cafe-200/70 rounded-2xl p-3 flex items-center justify-between gap-2">
+          <div class="flex items-start gap-2.5">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${isIn ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                ${isIn
+                  ? '<path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m0 0l-6-6m6 6l6-6"/>'
+                  : '<path stroke-linecap="round" stroke-linejoin="round" d="M12 20V4m0 0l-6 6m6-6l6 6"/>'}
+              </svg>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-bold text-xs text-cafe-900">${tx.itemName}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded-md font-bold ${isIn ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                  ${isIn ? 'ورود +' : 'خروج -'}${toPersianDigits(tx.qty)} ${tx.unit}
+                </span>
+              </div>
+              <div class="text-[10px] text-cafe-500 mt-1 flex items-center gap-2 flex-wrap">
+                <span>📅 ${toPersianDigits(tx.jalaliDate)} (${toPersianDigits(tx.time || '')})</span>
+                <span>👤 ${tx.userName || (tx.role === 'admin' ? 'مدیر' : 'کارمند')}</span>
+              </div>
+              ${tx.note ? `<p class="text-[10px] text-cafe-600 mt-1 bg-white px-2 py-0.5 rounded-lg border border-cafe-100 inline-block">📝 ${tx.note}</p>` : ''}
+            </div>
+          </div>
+
+          ${(allowDelete && state.role === 'admin') ? `
+            <button type="button" onclick="deleteTransaction('${tx.id}', '${tx.docId || ''}')" title="حذف تراکنش و اصلاح موجودی" class="p-2 rounded-xl text-rose-500 hover:bg-rose-100 transition-colors shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+              </svg>
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    window.deleteTransaction = async function(txId, docId) {
+      if (state.role !== 'admin') return;
+      const idx = state.transactions.findIndex(t => t.id === txId);
+      if (idx === -1) return;
+      const tx = state.transactions[idx];
+
+      // بازگرداندن موجودی کالا
+      const item = state.items.find(i => i.id === tx.itemId);
+      if (item) {
+        item.stock = tx.type === 'in'
+          ? Math.max(0, Number((Number(item.stock) - Number(tx.qty)).toFixed(3)))
+          : Number((Number(item.stock) + Number(tx.qty)).toFixed(3));
+      }
+
+      state.transactions.splice(idx, 1);
+      localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(state.items));
+      localStorage.setItem(STORAGE_KEYS.TXS, JSON.stringify(state.transactions));
+
+      if (db && currentUser) {
+        try {
+          if (item) {
+            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'cafe_items', item.id), item);
+          }
+          if (docId) {
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'cafe_transactions', docId));
+          }
+        } catch (e) { console.warn(e); }
+      }
+
+      refreshAllUI();
+      showToast('تراکنش حذف شد و موجودی انبار اصلاح گردید.', 'success');
+    };
+
+    // ==================== ۱۱. مدیریت و نمایش موجودی کالاها ====================
+    window.setInvCategory = function(cat) {
+      state.invCategoryFilter = cat;
+      renderCategoryPills('inv-category-pills', state.invCategoryFilter, 'setInvCategory');
+      renderInventory();
+    };
+
+    window.toggleLowStockFilter = function() {
+      state.invLowStockOnly = !state.invLowStockOnly;
+      const btn = document.getElementById('btn-low-stock-card');
+      if (state.invLowStockOnly) {
+        btn.classList.add('ring-2', 'ring-amber-500', 'bg-amber-100');
+      } else {
+        btn.classList.remove('ring-2', 'ring-amber-500', 'bg-amber-100');
+      }
+      renderInventory();
+    };
+
+    window.renderInventory = function() {
+      const total = state.items.length;
+      const inStockCount = state.items.filter(i => Number(i.stock) > 0).length;
+      const lowStockCount = state.items.filter(i => Number(i.stock) <= Number(i.minStock)).length;
+
+      document.getElementById('stat-total-items').textContent = toPersianDigits(total);
+      document.getElementById('stat-in-stock').textContent = toPersianDigits(inStockCount);
+      document.getElementById('stat-low-stock').textContent = toPersianDigits(lowStockCount);
+
+      const q = normalizePersian(document.getElementById('inv-search-input').value);
+      const filtered = state.items.filter(item => {
+        const matchCat = state.invCategoryFilter === 'همه' || item.category === state.invCategoryFilter;
+        const matchQuery = !q || normalizePersian(item.name).includes(q);
+        const matchLow = !state.invLowStockOnly || Number(item.stock) <= Number(item.minStock);
+        return matchCat && matchQuery && matchLow;
+      });
+
+      const listEl = document.getElementById('inventory-list');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center text-xs text-cafe-500 border border-cafe-200/70">کالایی مطابق فیلتر شما یافت نشد.</div>`;
+        return;
+      }
+
+      const isAdmin = state.role === 'admin';
+      listEl.innerHTML = filtered.map(item => {
+        const isLow = Number(item.stock) <= Number(item.minStock);
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border ${isLow ? 'border-amber-300 bg-amber-50/30' : 'border-cafe-200/70'} shadow-xs flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <h4 class="font-bold text-sm text-cafe-900">${item.name}</h4>
+                ${isLow ? '<span class="text-[10px] bg-amber-100 text-amber-800 border border-amber-300 px-2 py-0.5 rounded-full font-bold">نیاز به سفارش</span>' : ''}
+              </div>
+              <p class="text-[11px] text-cafe-500 mt-0.5">${item.category} &bull; حداقل مجاز: ${toPersianDigits(item.minStock)} ${item.unit}</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <div class="text-left px-2.5 py-1.5 rounded-xl ${isLow ? 'bg-rose-50 text-rose-700 border border-rose-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
+                <span class="font-extrabold text-sm">${toPersianDigits(item.stock)}</span>
+                <span class="text-[10px] font-medium mr-0.5">${item.unit}</span>
+              </div>
+
+              ${isAdmin ? `
+                <button type="button" onclick="openItemModal('${item.id}')" title="ویرایش کالا" class="p-2 rounded-xl bg-cafe-100 hover:bg-cafe-200 text-cafe-800 transition-colors">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                  </svg>
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    // ==================== ۱۲. مودال افزودن و ویرایش کالا (فقط مدیر) ====================
+    window.openItemModal = function(itemId = null) {
+      if (state.role !== 'admin') return;
+      const modal = document.getElementById('item-modal');
+      const title = document.getElementById('item-modal-title');
+
+      if (itemId) {
+        const item = state.items.find(i => i.id === itemId);
+        if (!item) return;
+        title.textContent = 'ویرایش مشخصات و موجودی کالا';
+        document.getElementById('edit-item-id').value = item.id;
+        document.getElementById('edit-item-name').value = item.name;
+        document.getElementById('edit-item-category').value = item.category;
+        document.getElementById('edit-item-unit').value = item.unit;
+        document.getElementById('edit-item-stock').value = item.stock;
+        document.getElementById('edit-item-min').value = item.minStock;
+      } else {
+        title.textContent = 'افزودن کالای جدید به انبار';
+        document.getElementById('edit-item-id').value = '';
+        document.getElementById('edit-item-name').value = '';
+        document.getElementById('edit-item-category').value = 'بار گرم و قهوه';
+        document.getElementById('edit-item-unit').value = 'عدد';
+        document.getElementById('edit-item-stock').value = 0;
+        document.getElementById('edit-item-min').value = 2;
+      }
+      modal.classList.remove('hidden');
+    };
+
+    window.closeItemModal = function() {
+      document.getElementById('item-modal').classList.add('hidden');
+    };
+
+    window.saveItemModal = async function(e) {
+      e.preventDefault();
+      if (state.role !== 'admin') return;
+
+      const existingId = document.getElementById('edit-item-id').value;
+      const name = document.getElementById('edit-item-name').value.trim();
+      const category = document.getElementById('edit-item-category').value;
+      const unit = document.getElementById('edit-item-unit').value;
+      const stock = parseFloat(document.getElementById('edit-item-stock').value) || 0;
+      const minStock = parseFloat(document.getElementById('edit-item-min').value) || 0;
+
+      let targetItem;
+      if (existingId) {
+        targetItem = state.items.find(i => i.id === existingId);
+        if (targetItem) {
+          targetItem.name = name;
+          targetItem.category = category;
+          targetItem.unit = unit;
+          targetItem.stock = stock;
+          targetItem.minStock = minStock;
+        }
+      } else {
+        targetItem = {
+          id: `item_custom_${Date.now()}`,
+          name,
+          category,
+          unit,
+          stock,
+          minStock
+        };
+        state.items.unshift(targetItem);
+      }
+
+      localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(state.items));
+      if (db && currentUser && targetItem) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'cafe_items', targetItem.id), targetItem);
+        } catch (err) { console.warn(err); }
+      }
+
+      closeItemModal();
+      refreshAllUI();
+      showToast(existingId ? 'تغییرات کالا ذخیره شد.' : 'کالای جدید به انبار اضافه شد.', 'success');
+    };
+
+    // ==================== ۱۳. گزارش‌گیری بازه زمانی شمسی ====================
+    window.setReportRange = function(preset) {
+      const today = getTodayJalali();
+      let fromJ = { ...today };
+      let toJ = { ...today };
+
+      if (preset === 'today') {
+        fromJ = { ...today };
+      } else if (preset === 'week') {
+        const pastDate = new Date();
+        pastDate.setDate(pastDate.getDate() - 6);
+        fromJ = gregorianToJalali(pastDate.getFullYear(), pastDate.getMonth() + 1, pastDate.getDate());
+      } else if (preset === 'month') {
+        fromJ = { jy: today.jy, jm: today.jm, jd: 1 };
+      } else if (preset === 'all') {
+        fromJ = { jy: today.jy - 2, jm: 1, jd: 1 };
+        toJ = { jy: today.jy + 1, jm: 12, jd: 29 };
+      }
+
+      document.getElementById('rep-from-day').value = fromJ.jd;
+      document.getElementById('rep-from-month').value = fromJ.jm;
+      document.getElementById('rep-from-year').value = fromJ.jy;
+
+      document.getElementById('rep-to-day').value = toJ.jd;
+      document.getElementById('rep-to-month').value = toJ.jm;
+      document.getElementById('rep-to-year').value = toJ.jy;
+
+      renderReports();
+    };
+
+    window.setReportView = function(view) {
+      state.reportView = view;
+      const logsBtn = document.getElementById('rep-view-logs-btn');
+      const sumBtn = document.getElementById('rep-view-summary-btn');
+      if (view === 'logs') {
+        logsBtn.className = 'py-2 rounded-xl text-xs font-bold bg-white text-cafe-900 shadow-sm transition-all';
+        sumBtn.className = 'py-2 rounded-xl text-xs font-bold text-cafe-700 transition-all';
+      } else {
+        sumBtn.className = 'py-2 rounded-xl text-xs font-bold bg-white text-cafe-900 shadow-sm transition-all';
+        logsBtn.className = 'py-2 rounded-xl text-xs font-bold text-cafe-700 transition-all';
+      }
+      renderReports();
+    };
+
+    function getFilteredReportTransactions() {
+      const fY = parseInt(document.getElementById('rep-from-year').value);
+      const fM = parseInt(document.getElementById('rep-from-month').value);
+      const fD = parseInt(document.getElementById('rep-from-day').value);
+      const fromInt = jalaliToInt(fY, fM, fD);
+
+      const tY = parseInt(document.getElementById('rep-to-year').value);
+      const tM = parseInt(document.getElementById('rep-to-month').value);
+      const tD = parseInt(document.getElementById('rep-to-day').value);
+      const toInt = jalaliToInt(tY, tM, tD);
+
+      const typeFilter = document.getElementById('rep-filter-type').value;
+      const roleFilter = document.getElementById('rep-filter-role').value;
+      const q = normalizePersian(document.getElementById('rep-search-item').value);
+
+      return state.transactions.filter(tx => {
+        const txInt = tx.jalaliInt || jalaliToInt(tx.jy, tx.jm, tx.jd);
+        const matchDate = txInt >= fromInt && txInt <= toInt;
+        const matchType = typeFilter === 'all' || tx.type === typeFilter;
+        const matchRole = roleFilter === 'all' || tx.role === roleFilter;
+        const matchItem = !q || normalizePersian(tx.itemName).includes(q);
+        return matchDate && matchType && matchRole && matchItem;
+      });
+    }
+
+    window.renderReports = function() {
+      const filtered = getFilteredReportTransactions();
+
+      let totalIn = 0;
+      let totalOut = 0;
+      filtered.forEach(tx => {
+        if (tx.type === 'in') totalIn += Number(tx.qty);
+        else totalOut += Number(tx.qty);
+      });
+
+      document.getElementById('rep-stat-count').textContent = toPersianDigits(filtered.length);
+      document.getElementById('rep-stat-in').textContent = toPersianDigits(Number(totalIn.toFixed(2)));
+      document.getElementById('rep-stat-out').textContent = toPersianDigits(Number(totalOut.toFixed(2)));
+
+      const area = document.getElementById('report-content-area');
+      if (filtered.length === 0) {
+        area.innerHTML = `<div class="bg-white rounded-3xl p-8 text-center text-xs text-cafe-500 border border-cafe-200/70">در این بازه زمانی تراکنشی ثبت نشده است.</div>`;
+        return;
+      }
+
+      if (state.reportView === 'logs') {
+        area.innerHTML = filtered.map(tx => renderTxCardHTML(tx, true)).join('');
+      } else {
+        // جدول تجمیعی به تفکیک هر کالا
+        const map = {};
+        filtered.forEach(tx => {
+          if (!map[tx.itemId]) {
+            map[tx.itemId] = { name: tx.itemName, unit: tx.unit, inQty: 0, outQty: 0 };
+          }
+          if (tx.type === 'in') map[tx.itemId].inQty += Number(tx.qty);
+          else map[tx.itemId].outQty += Number(tx.qty);
+        });
+
+        const rows = Object.values(map);
+        area.innerHTML = `
+          <div class="bg-white rounded-3xl border border-cafe-200/70 overflow-hidden shadow-xs">
+            <table class="w-full text-right text-xs">
+              <thead class="bg-cafe-100 text-cafe-800 font-bold">
+                <tr>
+                  <th class="p-3">نام کالا</th>
+                  <th class="p-3 text-center text-emerald-800">مجموع ورود</th>
+                  <th class="p-3 text-center text-rose-800">مجموع خروج</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-cafe-100">
+                ${rows.map(r => `
+                  <tr>
+                    <td class="p-3 font-bold text-cafe-900">${r.name} <span class="text-[10px] text-cafe-400">(${r.unit})</span></td>
+                    <td class="p-3 text-center font-extrabold text-emerald-700">${r.inQty > 0 ? '+' + toPersianDigits(Number(r.inQty.toFixed(2))) : '-'}</td>
+                    <td class="p-3 text-center font-extrabold text-rose-700">${r.outQty > 0 ? '-' + toPersianDigits(Number(r.outQty.toFixed(2))) : '-'}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+    };
+
+    // ==================== ۱۴. خروجی اکسل (CSV UTF-8 BOM) و بکاپ ====================
+    function downloadCSVFile(filename, rows) {
+      const csvContent = '\uFEFF' + rows.map(e => e.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    window.exportReportCSV = function() {
+      const filtered = getFilteredReportTransactions();
+      if (filtered.length === 0) {
+        showToast('داده‌ای برای خروجی گرفتن در این بازه وجود ندارد.', 'warning');
+        return;
+      }
+      const headers = ['تاریخ شمسی', 'ساعت', 'نام کالا', 'دسته‌بندی', 'نوع عملیات', 'مقدار', 'واحد', 'موجودی پس از تراکنش', 'ثبت‌کننده', 'توضیحات'];
+      const rows = [
+        headers,
+        ...filtered.map(tx => [
+          tx.jalaliDate,
+          tx.time || '',
+          tx.itemName,
+          tx.category,
+          tx.type === 'in' ? 'ورود به انبار' : 'خروج از انبار',
+          tx.qty,
+          tx.unit,
+          tx.stockAfter ?? '',
+          tx.userName || tx.role,
+          tx.note || ''
+        ])
+      ];
+      downloadCSVFile(`گزارش_انبار_کافه_${Date.now()}.csv`, rows);
+      showToast('فایل اکسل گزارش دانلود شد.', 'success');
+    };
+
+    window.exportInventoryCSV = function() {
+      const headers = ['کد کالا', 'نام کالا', 'دسته‌بندی', 'واحد شمارش', 'موجودی فعلی', 'حداقل موجودی'];
+      const rows = [
+        headers,
+        ...state.items.map(i => [i.id, i.name, i.category, i.unit, i.stock, i.minStock])
+      ];
+      downloadCSVFile(`موجودی_انبار_کافه_${Date.now()}.csv`, rows);
+      showToast('فایل اکسل موجودی کل دانلود شد.', 'success');
+    };
+
+    window.downloadBackupJSON = function() {
+      const backup = {
+        exportedAt: new Date().toISOString(),
+        items: state.items,
+        transactions: state.transactions,
+        settings: state.settings
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `backup_cafe_inventory_${Date.now()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('فایل پشتیبان ذخیره شد.', 'success');
+    };
+
+    window.restoreBackupJSON = function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (Array.isArray(data.items)) state.items = data.items;
+          if (Array.isArray(data.transactions)) state.transactions = data.transactions;
+          if (data.settings) state.settings = { ...state.settings, ...data.settings };
+
+          localStorage.setItem(STORAGE_KEYS.ITEMS, JSON.stringify(state.items));
+          localStorage.setItem(STORAGE_KEYS.TXS, JSON.stringify(state.transactions));
+          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+
+          if (db && currentUser) {
+            const batch = writeBatch(db);
+            state.items.forEach(item => {
+              batch.set(doc(db, 'artifacts', appId, 'public', 'data', 'cafe_items', item.id), item);
+            });
+            await batch.commit().catch(() => {});
+          }
+
+          refreshAllUI();
+          showToast('اطلاعات با موفقیت بازیابی شد!', 'success');
+        } catch (err) {
+          showToast('فایل پشتیبان نامعتبر است!', 'error');
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    // ==================== ۱۵. تنظیمات امنیتی مدیر ====================
+    function populateSettingsForm() {
+      document.getElementById('set-admin-name').value = state.settings.adminName || 'مدیر کافه';
+      document.getElementById('set-admin-pin').value = state.settings.adminPin || '1234';
+      document.getElementById('set-staff-name').value = state.settings.staffName || 'کارمند کافه';
+      document.getElementById('set-staff-pin').value = state.settings.staffPin || '0000';
+    }
+
+    window.saveSecuritySettings = async function(e) {
+      e.preventDefault();
+      if (state.role !== 'admin') return;
+      state.settings.adminName = document.getElementById('set-admin-name').value.trim();
+      state.settings.adminPin = document.getElementById('set-admin-pin').value.trim();
+      state.settings.staffName = document.getElementById('set-staff-name').value.trim();
+      state.settings.staffPin = document.getElementById('set-staff-pin').value.trim();
+
+      localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(state.settings));
+      if (db && currentUser) {
+        try {
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'cafe_config', 'main'), state.settings);
+        } catch (err) { console.warn(err); }
+      }
+
+      applyRolePermissions();
+      showToast('تنظیمات رمز عبور و نام کاربران ذخیره شد.', 'success');
+    };
+
+    // ==================== ۱۶. نوسازی کل رابط کاربری ====================
+    function refreshAllUI() {
+      renderCategoryPills('tx-category-pills', state.txCategoryFilter, 'setTxCategory');
+      renderCategoryPills('inv-category-pills', state.invCategoryFilter, 'setInvCategory');
+      filterTxItems();
+      renderRecentTransactions();
+      if (state.currentTab === 'inventory') renderInventory();
+      if (state.currentTab === 'reports') renderReports();
+    }
+
+    // اجرای اولیه برنامه
+    window.addEventListener('DOMContentLoaded', () => {
+      loadInitialLocalData();
+      initAllDatePickers();
+      refreshAllUI();
+      initFirebaseSync();
+
+      // بررسی نشست فعال قبلی در همین تب
+      const savedSession = sessionStorage.getItem(STORAGE_KEYS.SESSION);
+      if (savedSession === 'admin' || savedSession === 'staff') {
+        state.role = savedSession;
+        applyRolePermissions();
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('main-app').classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
